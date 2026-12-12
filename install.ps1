@@ -13,6 +13,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+$utf8Bom   = New-Object System.Text.UTF8Encoding($true)
 
 $localScript = if ($PSScriptRoot) { Join-Path $PSScriptRoot 'LinuxCmdTranslator.ps1' } else { '' }
 $hasLocalScript = (-not [string]::IsNullOrWhiteSpace($localScript)) -and (Test-Path -LiteralPath $localScript)
@@ -36,11 +37,11 @@ if ($InPlace) {
         } catch {}
         $wc = New-Object System.Net.WebClient
         $wc.Encoding = $utf8NoBom
-        $content = $wc.DownloadString($downloadUrl)
+        $content = $wc.DownloadString($downloadUrl).TrimStart([char]0xFEFF)
         if ([string]::IsNullOrWhiteSpace($content) -or $content -notmatch 'function\s+global:linux-help') {
             throw "Downloaded content from $downloadUrl does not look like LinuxCmdTranslator.ps1"
         }
-        [System.IO.File]::WriteAllText($targetScript, $content, $utf8NoBom)
+        [System.IO.File]::WriteAllText($targetScript, $content, $utf8Bom)
         Write-Host "[OK] Downloaded script to: $targetScript"
     }
 }
@@ -82,7 +83,7 @@ foreach ($profPath in $profilePaths) {
         $cleaned + "`r`n`r`n" + $loaderBlock + "`r`n"
     }
 
-    [System.IO.File]::WriteAllText($profPath, $updated, $utf8NoBom)
+    [System.IO.File]::WriteAllText($profPath, $updated, $utf8Bom)
     Write-Host "[OK] Updated profile: $profPath"
 }
 

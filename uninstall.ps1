@@ -9,7 +9,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+$utf8Bom = New-Object System.Text.UTF8Encoding($true)
 
 $beginMarker = '# >>> win-linux-cmd-translator >>>'
 $endMarker   = '# <<< win-linux-cmd-translator <<<'
@@ -28,7 +28,7 @@ foreach ($profPath in $profilePaths) {
 
     $cleaned = $blockRegex.Replace($existing, '').TrimEnd("`r", "`n")
     $updated = if ([string]::IsNullOrWhiteSpace($cleaned)) { '' } else { $cleaned + "`r`n" }
-    [System.IO.File]::WriteAllText($profPath, $updated, $utf8NoBom)
+    [System.IO.File]::WriteAllText($profPath, $updated, $utf8Bom)
     Write-Host "[OK] Removed loader from: $profPath"
 }
 
