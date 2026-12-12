@@ -22,7 +22,21 @@
 
 ## 快速安装
 
-在 PowerShell 中克隆仓库并运行安装脚本（会自动写入 PowerShell 5.1 和 PowerShell 7+ 的 `$PROFILE`，保留你原有的其他配置）：
+### 一行在线安装（推荐）
+
+直接在新 Windows 机器的 PowerShell 中执行（自动下载到 `%USERPROFILE%\.config\win-linux-cmd-translator` 并写入 PowerShell 5.1 与 7+ 的 `$PROFILE`，保留你原有的其他配置）：
+
+```powershell
+irm https://raw.githubusercontent.com/OceanCT/win-linux-cmd-translator/main/install.ps1 | iex
+```
+
+> 如果遇到执行策略限制，可先运行一次 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`；安装完成后重开终端，或立即生效：
+> ```powershell
+> . $PROFILE
+> linux-help
+> ```
+
+### 本地克隆安装（方便开发与更新）
 
 ```powershell
 git clone https://github.com/OceanCT/win-linux-cmd-translator.git
@@ -30,20 +44,21 @@ cd win-linux-cmd-translator
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-如果希望 `$PROFILE` 直接引用当前仓库目录（方便后续 `git pull` 更新），可以加 `-InPlace`：
+如果希望 `$PROFILE` 直接引用当前仓库目录（后续只需 `git pull` 更新），可以加 `-InPlace`：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -InPlace
 ```
 
-安装完成后重开终端，或立即生效：
+## 卸载
+
+一行在线卸载：
 
 ```powershell
-. $PROFILE
-linux-help
+irm https://raw.githubusercontent.com/OceanCT/win-linux-cmd-translator/main/uninstall.ps1 | iex
 ```
 
-## 卸载
+或本地仓库执行：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\uninstall.ps1

@@ -1,27 +1,48 @@
 # ==============================================================================
 # install.ps1
 # Install LinuxCmdTranslator.ps1 into Windows PowerShell 5.1 & PowerShell 7+
+# Supports both local execution and one-line remote install:
+#   irm https://raw.githubusercontent.com/OceanCT/win-linux-cmd-translator/main/install.ps1 | iex
 # ==============================================================================
 [CmdletBinding()]
 param(
     [switch]$InPlace,
-    [string]$InstallDir = (Join-Path $env:USERPROFILE '.config\win-linux-cmd-translator')
+    [string]$InstallDir = (Join-Path $env:USERPROFILE '.config\win-linux-cmd-translator'),
+    [string]$RawBaseUrl = 'https://raw.githubusercontent.com/OceanCT/win-linux-cmd-translator/main'
 )
 
 $ErrorActionPreference = 'Stop'
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
-$sourceScript = Join-Path $PSScriptRoot 'LinuxCmdTranslator.ps1'
-if (-not (Test-Path -LiteralPath $sourceScript)) {
-    throw "LinuxCmdTranslator.ps1 not found at: $sourceScript"
-}
+$localScript = if ($PSScriptRoot) { Join-Path $PSScriptRoot 'LinuxCmdTranslator.ps1' } else { '' }
+$hasLocalScript = (-not [string]::IsNullOrWhiteSpace($localScript)) -and (Test-Path -LiteralPath $localScript)
 
 if ($InPlace) {
-    $targetScript = (Resolve-Path -LiteralPath $sourceScript).Path
+    if (-not $hasLocalScript) {
+        throw "Cannot use -InPlace during remote install; LinuxCmdTranslator.ps1 was not found locally."
+    }
+    $targetScript = (Resolve-Path -LiteralPath $localScript).Path
 } else {
     New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
     $targetScript = Join-Path $InstallDir 'LinuxCmdTranslator.ps1'
-    Copy-Item -LiteralPath $sourceScript -Destination $targetScript -Force
+    if ($hasLocalScript) {
+        Copy-Item -LiteralPath $localScript -Destination $targetScript -Force
+        Write-Host "[OK] Copied local script to: $targetScript"
+    } else {
+        $downloadUrl = "$($RawBaseUrl.TrimEnd('/'))/LinuxCmdTranslator.ps1"
+        Write-Host "[INFO] Downloading LinuxCmdTranslator.ps1 from $downloadUrl ..."
+        try {
+            [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        } catch {}
+        $wc = New-Object System.Net.WebClient
+        $wc.Encoding = $utf8NoBom
+        $content = $wc.DownloadString($downloadUrl)
+        if ([string]::IsNullOrWhiteSpace($content) -or $content -notmatch 'function\s+global:linux-help') {
+            throw "Downloaded content from $downloadUrl does not look like LinuxCmdTranslator.ps1"
+        }
+        [System.IO.File]::WriteAllText($targetScript, $content, $utf8NoBom)
+        Write-Host "[OK] Downloaded script to: $targetScript"
+    }
 }
 
 $beginMarker = '# >>> win-linux-cmd-translator >>>'
